@@ -55,4 +55,12 @@ urlpatterns = [
         "api/clinics/<int:clinic_id>/appointments/<int:appointment_id>",
         views.ClinicAppointmentView.as_view(),
     ),
+    path(
+        "api/appointments/<int:appointment_id>/submit-claim",
+        views.ClaimSubmitView.as_view(),
+    ),
+    path(
+        "api/appointments/<int:appointment_id>/request-claim-submission",
+        views.ClaimRequestSubmissionView.as_view(),
+    ),
 ]

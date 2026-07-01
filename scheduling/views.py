@@ -253,3 +253,49 @@ class ClinicAppointmentView(APIView):
         get_object_or_404(Clinic, pk=clinic_id)
         appointment = Appointment.objects.get(pk=appointment_id)
         return Response(AppointmentSerializer(appointment).data)
+
+
+class ClaimSubmitView(APIView):
+    def post(self, request, appointment_id):
+        from .claim_authorization import can_submit_claim
+        from .models import InsuranceClaim
+
+        appointment = get_object_or_404(Appointment, pk=appointment_id)
+        if not can_submit_claim(request.user, appointment):
+            return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        claim = InsuranceClaim.objects.create(
+            appointment=appointment,
+            status="submitted",
+            submitted_by=request.user.username,
+        )
+        return Response(
+            {
+                "claim_id": claim.id,
+                "appointment_id": appointment.id,
+                "status": claim.status,
+                "submitted_by": claim.submitted_by,
+            },
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class ClaimRequestSubmissionView(APIView):
+    def post(self, request, appointment_id):
+        from types import SimpleNamespace
+
+        from services.internal_tasks import dispatch_claim_submission
+
+        appointment = get_object_or_404(Appointment, pk=appointment_id)
+        if request.user.role != "clinic_admin" and appointment.clinic_id != request.user.clinic_id:
+            return Response({"detail": "Forbidden"}, status=status.HTTP_403_FORBIDDEN)
+        actor = SimpleNamespace(
+            id=request.user.id,
+            username=request.user.username,
+            role=request.user.role,
+            clinic_id=request.user.clinic_id,
+        )
+        dispatch_claim_submission(appointment.id, actor)
+        return Response(
+            {"scheduled": True, "appointment_id": appointment.id},
+            status=status.HTTP_202_ACCEPTED,
+        )

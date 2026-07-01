@@ -110,3 +110,15 @@ class ClinicDocument(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class InsuranceClaim(models.Model):
+    appointment = models.ForeignKey(
+        Appointment, on_delete=models.CASCADE, related_name="insurance_claims"
+    )
+    status = models.CharField(max_length=32, default="submitted")
+    submitted_by = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def __str__(self):
+        return f"InsuranceClaim #{self.pk}"
